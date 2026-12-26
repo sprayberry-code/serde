@@ -1430,6 +1430,18 @@ fn test_number_from_string() {
 }
 
 #[test]
+fn test_number_from_long_string() {
+    let quoted = "a".repeat(255);
+    let input = format!("{quoted}éé");
+    let deserializer = <&str as IntoDeserializer>::into_deserializer(&input);
+    let error = u32::deserialize(deserializer).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        format!("invalid type: string {quoted:?}... and 4 more bytes, expected u32"),
+    );
+}
+
+#[test]
 fn test_integer_from_float() {
     assert_de_tokens_error::<isize>(
         &[Token::F32(0.0)],

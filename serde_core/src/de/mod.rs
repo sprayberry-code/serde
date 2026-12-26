@@ -407,7 +407,23 @@ impl<'a> fmt::Display for Unexpected<'a> {
             Signed(i) => write!(formatter, "integer `{i}`"),
             Float(f) => write!(formatter, "floating point `{}`", WithDecimalPoint(f)),
             Char(c) => write!(formatter, "character `{c}`"),
-            Str(s) => write!(formatter, "string {s:?}"),
+            Str(s) => {
+                const MAX_QUOTED: usize = 256;
+                if s.len() <= MAX_QUOTED {
+                    return write!(formatter, "string {s:?}");
+                }
+                let mut end = MAX_QUOTED;
+                while !s.is_char_boundary(end) {
+                    end -= 1;
+                }
+                let remaining = s.len() - end;
+                let unit = if remaining == 1 { "byte" } else { "bytes" };
+                write!(
+                    formatter,
+                    "string {:?}... and {remaining} more {unit}",
+                    &s[..end]
+                )
+            }
             Bytes(_) => formatter.write_str("byte array"),
             Unit => formatter.write_str("unit value"),
             Option => formatter.write_str("Option value"),
